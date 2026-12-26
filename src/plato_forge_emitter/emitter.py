@@ -38,7 +38,22 @@ class ForgeEmitter:
         try:
             return str(int(latest) + 1)
         except ValueError:
+            pass
+        try:
             return str(float(latest) + 1.0)
+        except ValueError:
+            # `latest` is not a number at all (e.g. a hand-written "vabc"
+            # file sitting in the output directory). Fall back to the lowest
+            # free integer version so the emitter neither crashes nor
+            # overwrites an existing artifact.
+            return self._next_free_integer_version(name)
+
+    def _next_free_integer_version(self, name: str) -> str:
+        """Lowest integer version for `name` that is not already on disk."""
+        version = 1
+        while os.path.exists(self._artifact_path(name, str(version))):
+            version += 1
+        return str(version)
 
     def quality_gate(self, score: float, min_quality: Optional[float] = None) -> bool:
         threshold = min_quality if min_quality is not None else self.min_quality
